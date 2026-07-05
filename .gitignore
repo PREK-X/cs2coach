@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.env
+
+# demo files are large binaries — keep out of git
+dem files/
+
+# throwaway phase0 scripts
+phase0_*.py

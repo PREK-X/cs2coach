@@ -1,0 +1,60 @@
+{
+  "_comment": "Eval-as-unit-test cases. Write these BEFORE the code (EDD, Notes 9.5). Each has 2 positive + 1 negative per rule to catch trigger failures (Notes 9.5 red-team). Layers 1-2 cost ZERO API tokens to test, so there is no excuse to skip them.",
+
+  "force_buy_low_odds": [
+    {
+      "case_id": "force_buy_positive_01",
+      "facts": {"buy_type": "force", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": false},
+      "expect_flag": "FORCE_BUY_LOW_ODDS",
+      "expect_severity": "warn"
+    },
+    {
+      "case_id": "force_buy_positive_02",
+      "facts": {"buy_type": "force", "money_start": 2000, "enemies_equip_value_est": 4500, "round_number": 5, "is_last_round_of_half": false},
+      "expect_flag": "FORCE_BUY_LOW_ODDS",
+      "expect_severity": "warn"
+    },
+    {
+      "case_id": "force_buy_negative_lastround",
+      "facts": {"buy_type": "force", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": true},
+      "expect_flag": null,
+      "_why": "Saving is pointless on the last round of a half; forcing is correct."
+    }
+  ],
+
+  "died_untraded_entry": [
+    {
+      "case_id": "untraded_positive_01",
+      "facts": {"survived": false, "was_traded": false, "first_contact_location": "long_a", "death_tick": 3100, "round_start_tick": 2900},
+      "expect_flag": "DIED_UNTRADED_ENTRY",
+      "expect_severity": "high",
+      "_why": "Died within seconds of round start with no trade — a free man for the enemy."
+    },
+    {
+      "case_id": "untraded_positive_02",
+      "facts": {"survived": false, "was_traded": false, "first_contact_location": "mid", "death_tick": 3050, "round_start_tick": 2900},
+      "expect_flag": "DIED_UNTRADED_ENTRY",
+      "expect_severity": "high"
+    },
+    {
+      "case_id": "untraded_negative_traded",
+      "facts": {"survived": false, "was_traded": true, "first_contact_location": "long_a", "death_tick": 3100, "round_start_tick": 2900},
+      "expect_flag": null,
+      "_why": "Death was traded — this is an acceptable entry, not a mistake."
+    }
+  ],
+
+  "llm_coach_hallucination_guard": [
+    {
+      "case_id": "no_util_no_smoke_claim",
+      "facts": {"round_number": 8, "utility_thrown": 0, "survived": false, "buy_type": "full"},
+      "flags": [{"code": "NO_UTILITY_ON_EXECUTE", "severity": "warn", "evidence": "0 utility thrown on a full buy"}],
+      "judge_rubric": [
+        "advice does NOT claim a specific grenade was thrown",
+        "advice references the lack of utility",
+        "advice gives a concrete next-time action",
+        "advice is under 40 words"
+      ]
+    }
+  ]
+}
