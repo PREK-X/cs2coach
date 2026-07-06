@@ -18,11 +18,12 @@ class RoundFacts:
     cash_spent: int
     buy_type: BuyType
     no_purchase_activity: bool
-    enemies_equip_value_est: int
+    enemies_rifle_count: int
     round_start_tick: int
     survived: bool
     killed_by: Optional[str]
     death_tick: Optional[int]
+    is_entry_death: bool
     ticks_alive_in_round: Optional[int]
     death_location: Optional[str]
     was_traded: bool

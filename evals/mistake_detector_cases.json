@@ -4,43 +4,58 @@
   "force_buy_low_odds": [
     {
       "case_id": "force_buy_positive_01",
-      "facts": {"buy_type": "underbuy", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": false},
+      "facts": {"buy_type": "underbuy", "money_start": 1400, "target_side": "T", "round_number": 12, "is_last_round_of_half": false},
       "expect_flag": "FORCE_BUY_LOW_ODDS",
-      "expect_severity": "warn"
+      "expect_severity": "warn",
+      "_why": "$1400 is below both side floors (T $1800, CT $2900) -- genuinely priced out of any rifle."
     },
     {
       "case_id": "force_buy_positive_02",
-      "facts": {"buy_type": "underbuy", "money_start": 2000, "enemies_equip_value_est": 4500, "round_number": 5, "is_last_round_of_half": false},
+      "facts": {"buy_type": "underbuy", "money_start": 2000, "target_side": "CT", "round_number": 5, "is_last_round_of_half": false},
       "expect_flag": "FORCE_BUY_LOW_ODDS",
-      "expect_severity": "warn"
+      "expect_severity": "warn",
+      "_why": "$2000 is below the CT floor ($2900, M4A1-S) even though it clears the T floor -- tests the CT side of the side-aware check."
     },
     {
       "case_id": "force_buy_negative_lastround",
-      "facts": {"buy_type": "underbuy", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": true},
+      "facts": {"buy_type": "underbuy", "money_start": 1400, "target_side": "T", "round_number": 12, "is_last_round_of_half": true},
       "expect_flag": null,
       "_why": "Saving is pointless on the last round of a half; forcing is correct."
+    },
+    {
+      "case_id": "force_buy_negative_t_can_afford_galil",
+      "facts": {"buy_type": "underbuy", "money_start": 2500, "target_side": "T", "round_number": 10, "is_last_round_of_half": false},
+      "expect_flag": null,
+      "_why": "Regression test for the flat-$2900 bug: $2500 clears the T floor ($1800, Galil AR) even though it's below the CT floor. Must NOT fire for a T-side player."
     }
   ],
 
   "died_untraded_entry": [
     {
       "case_id": "untraded_positive_01",
-      "facts": {"survived": false, "was_traded": false, "first_contact_location": "long_a", "death_tick": 3100, "round_start_tick": 2900},
+      "facts": {"round_number": 8, "survived": false, "is_entry_death": true, "was_traded": false, "first_contact_location": "long_a"},
       "expect_flag": "DIED_UNTRADED_ENTRY",
       "expect_severity": "high",
-      "_why": "Died within seconds of round start with no trade — a free man for the enemy."
+      "_why": "First death on the target's team this round, no trade — a free man for the enemy. No time cutoff: this can happen at 5s or 35s into the round, both count."
     },
     {
       "case_id": "untraded_positive_02",
-      "facts": {"survived": false, "was_traded": false, "first_contact_location": "mid", "death_tick": 3050, "round_start_tick": 2900},
+      "facts": {"round_number": 14, "survived": false, "is_entry_death": true, "was_traded": false, "first_contact_location": "mid"},
       "expect_flag": "DIED_UNTRADED_ENTRY",
-      "expect_severity": "high"
+      "expect_severity": "high",
+      "_why": "Same as positive_01 but a later-round entry (e.g. 30s in) -- confirms no implicit time cutoff is being applied."
     },
     {
       "case_id": "untraded_negative_traded",
-      "facts": {"survived": false, "was_traded": true, "first_contact_location": "long_a", "death_tick": 3100, "round_start_tick": 2900},
+      "facts": {"round_number": 8, "survived": false, "is_entry_death": true, "was_traded": true, "first_contact_location": "long_a"},
       "expect_flag": null,
-      "_why": "Death was traded — this is an acceptable entry, not a mistake."
+      "_why": "Entry death, but traded -- this is an acceptable entry, not a mistake."
+    },
+    {
+      "case_id": "untraded_negative_not_entry",
+      "facts": {"round_number": 8, "survived": false, "is_entry_death": false, "was_traded": false, "first_contact_location": "b_site"},
+      "expect_flag": null,
+      "_why": "Died untraded, but was NOT the first death on the team this round -- e.g. died 4th in a losing retake. Rule only covers the target's own first death, not every untraded death."
     }
   ],
 
