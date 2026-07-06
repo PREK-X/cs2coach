@@ -72,12 +72,13 @@ RoundFacts = {
     "target_side": "CT" | "T",
     "won_round": bool,
     "is_pistol_round": bool,            # True for rounds 1 and 13 (MR12); classifier returns "pistol" and exits
-    "is_last_round_of_half": bool,      # True for rounds 12 and 24 (MR12); suppresses force-buy flag
+    "is_last_round_of_half": bool,      # True for rounds 12 and 24 (MR12); suppresses underbuy coaching flag
     "money_start": int,                 # parse_ticks(["balance"]) at round_start tick — maps to m_iAccount, confirmed working
     "round_start_equip_value": int,     # parse_ticks(["round_start_equip_value"]) — gear carried in from previous round, confirmed working
     "equip_value": int,                 # parse_ticks(["current_equip_value"]) at freeze_end — gear after buying, confirmed working
     "cash_spent": int,                  # player_spawn event: user_cash_spent_this_round — confirmed working
-    "buy_type": "pistol" | "full" | "force" | "eco" | "save" | "half" | "unclassified",  # see §5a
+    "buy_type": "pistol" | "full" | "eco" | "save" | "underbuy",  # see §5a; force/half merged into underbuy
+    "no_purchase_activity": bool,       # True when cash_spent == 0 AND money_start >= 4800 AND round_start_equip_value < 1000; flags anomalous no-buy rounds (excludes carried-gear rounds)
     "enemies_equip_value_est": int,     # avg current_equip_value of opposing side at freeze_end
     "round_start_tick": int,            # rounds df "start" column — tick the round began
     "survived": bool,
@@ -109,11 +110,13 @@ with a rifle from last round). These require different treatment.
 
 ### CS2 fixed prices that anchor the thresholds (ground truth, not guesses)
 - AK-47: $2700 | M4A4: $3100 | M4A1-S: $2900
-- Full armor (helmet): $650 | Light armor (no helmet): $350 | Defuse kit: $400
+- Vest + helmet: $1000 | Vest only: $650 | Defuse kit: $400
 - Smoke: $300 | Flash: $200 | HE: $300 | Molotov/Inc: $400
-- Minimum T full buy (AK + armor + smoke): ~$3700
-- Minimum CT full buy (M4 + armor + kit + smoke): ~$4300
-- Practical full buy with 2-3 utility (either side): ~$4000-4750
+- Minimum T full buy (AK + vest+helmet + smoke): $4000
+- Minimum CT full buy (M4A4 + vest+helmet + kit + smoke): $4800
+- Full-buy threshold (money_start gate): $4800 — CT minimum, side-unaware.
+  T minimum is $4000; using $4800 means T players with $4000-$4799 who underbuy
+  land in "underbuy" rather than "eco/save", which is correct — they had rifle money.
 
 ### Classification logic — ordered, first match wins
 
@@ -121,63 +124,48 @@ with a rifle from last round). These require different treatment.
 CHECK 1: is_pistol_round → "pistol"  [EXIT — no further checks]
   Rounds 1 and 13 (MR12). All players start at $800; standard thresholds
   do not apply. Pistol rounds excluded from all buy-type classification.
-  Derivation: round_number == 1 or round_number == 13
+  Derivation: round_number == 1 or round_number == 13.
   Overtime (rounds 25, 31, ...) deferred; out of MVP scope.
 
 CHECK 2: equip_value >= 4000 → "full"
   Catches both "bought full kit this round" AND "carried full gear from last round
   (survived, cash_spent ~= 0)". Outcome is the classification; intent does not matter.
-  Threshold: $4000 is conservative (bare AK+armor = $3350; $4000 guarantees 1+ utility).
-  $3700 is a defensible alternative.
-  OVERLAP RESOLVED: equip_value >= 4000 AND cash_spent < 500 → "full", not "save".
-  Player held their full buy from last round. "save" and "eco" are unreachable here.
+  Threshold: $4000 — bare AK + vest+helmet = $3700; $4000 guarantees 1+ utility item.
+  OVERLAP: equip_value >= 4000 AND cash_spent < 500 → "full". Player held their full
+  buy from last round. Correct: "save" and "eco" are unreachable from this state.
 
-CHECK 3: (cash_spent + round_start_equip_value) < 500 → "save"
-  Combined resource commitment, not cash_spent alone.
-  cash_spent=0 + round_start_equip=$200 (default kit) → total $200 → "save" ✓
-  cash_spent=0 + round_start_equip=$1200 (carried MP9) → total $1200 → NOT save ✓
-  Threshold: Five-SeveN/Tec-9 = $500; Deagle = $700. Below $500 total = default
-  pistol only. Follows directly from item prices. Solid.
+CHECK 3: cash_spent < 500 AND round_start_equip_value < 1000 AND money_start < 4800
+  → "save"
+  Spent almost nothing, started with almost nothing, didn't have full-buy money.
+  Threshold on rs_equip: $1000 sits between upgraded pistols (~$500-$900) and cheapest
+  SMG ($1050 Mac-10). Threshold on money_start: $4800 (CT full-buy cost) — if they
+  had full-buy money and spent nothing, that is flagged by no_purchase_activity, not
+  classified as save.
 
-CHECK 4: (cash_spent + round_start_equip_value) < 1500 → "eco"
-  Light total resource commitment. No SMG, no rifle.
-  Cheapest SMG (MP9): $1250; Mac-10: $1050. Below $1500 = nothing rifle-tier.
-  Follows directly from SMG prices. Solid.
-  cash_spent=$800 (Deagle), round_start_equip=$200 → total $1000 → "eco" ✓
-  cash_spent=$0, round_start_equip=$1200 (carried MP9) → total $1200 → "eco" ✓
+CHECK 4: cash_spent < 1500 AND round_start_equip_value < 1000 AND money_start < 4800
+  → "eco"
+  Light spend, started with little gear, below full-buy bankroll.
+  $1500 threshold: below cheapest SMG ($1050 Mac-10 + $200 armor = $1250; any spend
+  under $1500 means no SMG-tier weapon was purchased fresh).
 
-CHECK 5 (force — explicit conditions, NOT a catch-all):
-  money_start < 4500             (insufficient funds for a full buy)
-  AND cash_spent >= 1500         (made a real buy, not a light spend)
-  AND cash_spent >= money_start * 0.60  (committed >= 60% of available funds)
-  AND equip_value < 4000         (still not a full-buy outcome)
-  → "force"
-  Meaning: walked in with insufficient funds, committed most of them, still underequipped.
-  HONEST: the 60% threshold is a judgment call, arbitrary in the 50-70% range.
-  Needs real data to tune. Named a known gap, not a settled number.
-  money_start=$2000, cash_spent=$1600 (80%), equip=$2700 → "force" ✓
-  money_start=$3000, cash_spent=$1500 (50%), equip=$2000 → "unclassified" (only 50%)
-
-CHECK 6: money_start >= 4500 → "half"
-  Had enough for a full buy; chose not to. Deliberate situational downgrade.
-  Known simplification: side-unaware. CT minimum is ~$4300; $4500 adds a small buffer.
-  T-side minimum is $3700, so a T-player with $4000 who buys $2500 equip would fall
-  through to "unclassified" — acceptable for MVP. Side-aware split is a noted future gap.
-
-CHECK 7: → "unclassified"
-  Does NOT mean force. Means the round does not fit cleanly into defined buckets.
-  Example: money_start=$3000, cash_spent=$1500 (50%), equip=$2000.
-  Not eco (total commitment >= $1500), not force (only 50% of funds), not half
-  (money_start < $4500). These cases exist; label them honestly.
+CHECK 5 (residual): → "underbuy"
+  Everything with equip_value < 4000 that is not pistol/save/eco.
+  Covers: player had enough for full buy but chose less (previously "half");
+          player had insufficient funds and spent most of it (previously "force");
+          borderline cases that didn't meet either prior threshold (previously "unclassified").
+  Known simplification: does not distinguish between deliberate strategic underbuy
+  and economic force buy. The 60% heuristic that was previously used for "force"
+  was invented with no CS2-grounded basis and has been removed.
+  To distinguish underbuy subtypes, real match data and a principled criterion are needed.
+```
 
 ### Confidence table
-| Threshold                   | Confidence | Basis                                       |
-|-----------------------------|------------|---------------------------------------------|
-| save: total < $500          | High       | Pistol item prices are fixed constants      |
-| eco: total < $1500          | High       | SMG prices are fixed constants              |
-| full: equip_value >= $4000  | Medium     | $3700-4000 both defensible; chose high end  |
-| half: money_start >= $4500  | Medium     | Side-unaware judgment call; noted as gap    |
-| force: 60% of funds         | Low        | Arbitrary in 50-70% range; needs real data  |
+| Threshold                         | Confidence | Basis                                        |
+|-----------------------------------|------------|----------------------------------------------|
+| save: cash < $500, rs_eq < $1000  | High       | Pistol and SMG prices are fixed constants    |
+| eco: cash < $1500, rs_eq < $1000  | High       | SMG prices are fixed constants               |
+| full: equip_value >= $4000        | Medium     | $3700-4000 both defensible; chose high end   |
+| underbuy gate: money < $4800      | Medium     | CT full-buy cost; side-unaware (T = $4000)   |
 
 ## 6. Data contract: MistakeFlag
 ```python

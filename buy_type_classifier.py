@@ -1,5 +1,8 @@
 from round_facts import BuyType
 
+FULL_BUY_THRESHOLD = 4800   # CT minimum: M4A4 + vest+helmet + kit + smoke; side-unaware (T = $4000)
+FULL_EQUIP_THRESHOLD = 4000  # AK/M4 + vest+helmet + 1 utility
+
 
 def classify_buy_type(
     is_pistol_round: bool,
@@ -8,36 +11,24 @@ def classify_buy_type(
     cash_spent: int,
     equip_value: int,
 ) -> BuyType:
-    # CHECK 1
     if is_pistol_round:
         return "pistol"
 
-    # CHECK 2
-    if equip_value >= 4000:
+    if equip_value >= FULL_EQUIP_THRESHOLD:
         return "full"
 
-    total_committed = cash_spent + round_start_equip_value
-
-    # CHECK 3
-    if total_committed < 500:
+    if (cash_spent < 500
+            and round_start_equip_value < 1000
+            and money_start < FULL_BUY_THRESHOLD):
         return "save"
 
-    # CHECK 4
-    if total_committed < 1500:
+    if (cash_spent < 1500
+            and round_start_equip_value < 1000
+            and money_start < FULL_BUY_THRESHOLD):
         return "eco"
 
-    # CHECK 5 — explicit force, not a catch-all
-    if (
-        money_start < 4500
-        and cash_spent >= 1500
-        and cash_spent >= money_start * 0.60
-        and equip_value < 4000
-    ):
-        return "force"
+    return "underbuy"
 
-    # CHECK 6
-    if money_start >= 4500:
-        return "half"
 
-    # CHECK 7
-    return "unclassified"
+def no_purchase_activity(cash_spent: int, money_start: int, round_start_equip_value: int) -> bool:
+    return cash_spent == 0 and money_start >= FULL_BUY_THRESHOLD and round_start_equip_value < 1000

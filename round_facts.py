@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal, Optional
 
-BuyType = Literal["pistol", "full", "force", "eco", "save", "half", "unclassified"]
+BuyType = Literal["pistol", "full", "eco", "save", "underbuy"]
 Side = Literal["CT", "T"]
 
 
@@ -17,6 +17,7 @@ class RoundFacts:
     equip_value: int
     cash_spent: int
     buy_type: BuyType
+    no_purchase_activity: bool
     enemies_equip_value_est: int
     round_start_tick: int
     survived: bool

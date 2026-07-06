@@ -37,6 +37,10 @@ The LLM only reasons over already-extracted facts. It never parses the demo itse
 
 ## Known limitations (document here, fix later)
 - OT not supported: is_pistol_round and is_last_round_of_half assume MR12 (rounds 1/12/13/24). A match that goes to overtime will misclassify OT pistol rounds and last-round-of-half suppression. All current demo files end before round 24 — not triggered yet.
+- buy_type thresholds validated against a single 21-round demo only — not confirmed to generalise to other matches or skill levels.
+- Full-buy gate ($4800) is side-unaware: CT minimum is $4800 (M4A4 + vest+helmet + kit + smoke), T minimum is $4000 (AK + vest+helmet + smoke). T players with $4000-$4799 are classified as underbuy rather than eco/save, which is correct but imprecise.
+- "underbuy" merges what was previously "force" and "half" — does not distinguish between deliberate strategic underbuy (had money, chose less) and economic force buy (had limited funds, committed most). No grounded criterion exists yet to split them.
+- no_purchase_activity requires round_start_equip_value < 1000 to avoid flagging carried-gear rounds (player survived with full buy, spent $0 buying because they didn't need to). Only fires when player had full-buy money, started with little gear, and bought nothing.
 
 ## Add a new rule here every time the agent screws up the same way twice. (Notes §2)
 - (empty — fill as you go)

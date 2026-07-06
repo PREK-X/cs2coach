@@ -4,19 +4,19 @@
   "force_buy_low_odds": [
     {
       "case_id": "force_buy_positive_01",
-      "facts": {"buy_type": "force", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": false},
+      "facts": {"buy_type": "underbuy", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": false},
       "expect_flag": "FORCE_BUY_LOW_ODDS",
       "expect_severity": "warn"
     },
     {
       "case_id": "force_buy_positive_02",
-      "facts": {"buy_type": "force", "money_start": 2000, "enemies_equip_value_est": 4500, "round_number": 5, "is_last_round_of_half": false},
+      "facts": {"buy_type": "underbuy", "money_start": 2000, "enemies_equip_value_est": 4500, "round_number": 5, "is_last_round_of_half": false},
       "expect_flag": "FORCE_BUY_LOW_ODDS",
       "expect_severity": "warn"
     },
     {
       "case_id": "force_buy_negative_lastround",
-      "facts": {"buy_type": "force", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": true},
+      "facts": {"buy_type": "underbuy", "money_start": 1400, "enemies_equip_value_est": 4200, "round_number": 12, "is_last_round_of_half": true},
       "expect_flag": null,
       "_why": "Saving is pointless on the last round of a half; forcing is correct."
     }
