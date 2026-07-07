@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from mistake_detector import force_buy_low_odds, died_untraded_entry
+from mistake_detector import force_buy_low_odds, died_untraded_entry, no_utility_on_full_buy
 
 CASES_PATH = Path(__file__).parent.parent / "evals" / "mistake_detector_cases.json"
 
@@ -13,6 +13,7 @@ with open(CASES_PATH) as f:
 RULES = {
     "force_buy_low_odds": force_buy_low_odds,
     "died_untraded_entry": died_untraded_entry,
+    "no_utility_on_full_buy": no_utility_on_full_buy,
 }
 
 

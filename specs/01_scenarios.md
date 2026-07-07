@@ -32,19 +32,71 @@ Scenario: Death-while-exposed is detected from position + nav mesh
 
 ## Layer 2 — Mistake detector
 
-Scenario: Force buy against a full-buy enemy on low round-win odds is flagged
-  Given buy_type == "force"
-  And enemies_equip_value_est indicates a full buy
+Scenario: Underbuy below the side's cheapest rifle price on low round-win odds is flagged
+  Given buy_type == "underbuy"
+  And money_start is below the side-aware rifle floor ($1800 T / $2900 CT)
   And it is not the last round of a half
   When mistake detection runs
   Then a MistakeFlag with code "FORCE_BUY_LOW_ODDS" and severity "warn" is produced
-  And its evidence string names both money values
+  And its evidence string names money_start and the side's rifle floor
+  (Revision note: the original "force" buy_type category and the
+  enemies_equip_value_est condition were both dropped during implementation —
+  see AGENTS.md for why. This scenario reflects the shipped design, not the
+  original draft.)
 
-Scenario: A justified force buy is NOT flagged (negative case, Notes §9.5 red-team)
-  Given buy_type == "force"
+Scenario: A justified underbuy is NOT flagged (negative case, Notes §9.5 red-team)
+  Given buy_type == "underbuy"
   And it IS the final round before a side switch where saving is pointless
   When mistake detection runs
   Then no "FORCE_BUY_LOW_ODDS" flag is produced
+
+Scenario: A player who can afford their side's cheapest rifle is NOT flagged
+  Given buy_type == "underbuy"
+  And money_start is above the side-aware rifle floor (e.g. a T player with $2500,
+  which clears the $1800 Galil floor but not a flat $2900 floor)
+  When mistake detection runs
+  Then no "FORCE_BUY_LOW_ODDS" flag is produced
+  (Regression scenario for a real bug: an earlier flat-$2900 floor for both sides
+  incorrectly flagged T players who could afford a Galil AR.)
+
+Scenario: An untraded first death on the target's own team is flagged
+  Given the target player died
+  And is_entry_death is true (first death on their team this round, no time cutoff)
+  And was_traded is false
+  When mistake detection runs
+  Then a MistakeFlag with code "DIED_UNTRADED_ENTRY" and severity "high" is produced
+
+Scenario: An entry death that was traded is NOT flagged (negative case)
+  Given the target player died as the entry death
+  But was_traded is true
+  When mistake detection runs
+  Then no "DIED_UNTRADED_ENTRY" flag is produced
+
+Scenario: A later, non-entry death is NOT flagged by died_untraded_entry
+  Given the target player died untraded
+  But is_entry_death is false (not the first death on their team this round)
+  When mistake detection runs
+  Then no "DIED_UNTRADED_ENTRY" flag is produced
+
+Scenario: A full buy with zero utility thrown is flagged
+  Given buy_type == "full"
+  And utility_thrown == 0 (zero grenades actually released -- see AGENTS.md for
+  the held-vs-thrown entity distinction this depends on)
+  When mistake detection runs
+  Then a MistakeFlag with code "NO_UTILITY_ON_FULL_BUY" and severity "warn" is produced
+
+Scenario: A full buy where utility was thrown is NOT flagged (negative case)
+  Given buy_type == "full"
+  And utility_thrown >= 1
+  When mistake detection runs
+  Then no "NO_UTILITY_ON_FULL_BUY" flag is produced
+
+Scenario: An eco/underbuy round with no utility is NOT flagged (negative case)
+  Given buy_type != "full" (e.g. "underbuy" or "eco")
+  And utility_thrown == 0
+  When mistake detection runs
+  Then no "NO_UTILITY_ON_FULL_BUY" flag is produced
+  (Not having grenades on a round you didn't buy them is expected, not a mistake.)
 
 ## Layer 3 — LLM coach
 

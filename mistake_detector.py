@@ -18,6 +18,19 @@ def force_buy_low_odds(facts: RoundFacts):
     }
 
 
+def no_utility_on_full_buy(facts: RoundFacts):
+    if facts.buy_type != "full":
+        return None
+    if facts.utility_thrown > 0:
+        return None
+    return {
+        "code": "NO_UTILITY_ON_FULL_BUY",
+        "round_number": facts.round_number,
+        "severity": "warn",
+        "evidence": f"full buy (equip=${facts.equip_value}) but 0 grenades thrown",
+    }
+
+
 def died_untraded_entry(facts: RoundFacts):
     if facts.survived:
         return None

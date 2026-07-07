@@ -59,6 +59,35 @@
     }
   ],
 
+  "no_utility_on_full_buy": [
+    {
+      "case_id": "no_util_positive_01",
+      "facts": {"round_number": 8, "buy_type": "full", "utility_thrown": 0, "equip_value": 4300},
+      "expect_flag": "NO_UTILITY_ON_FULL_BUY",
+      "expect_severity": "warn",
+      "_why": "Full buy, zero grenades actually thrown -- verified against real data (BATMAN r8, r10, r20 and LUFFY r8, r10, r16, r20 all show this exact pattern)."
+    },
+    {
+      "case_id": "no_util_positive_02",
+      "facts": {"round_number": 20, "buy_type": "full", "utility_thrown": 0, "equip_value": 5200},
+      "expect_flag": "NO_UTILITY_ON_FULL_BUY",
+      "expect_severity": "warn",
+      "_why": "Same pattern, different equip value -- confirms the rule doesn't key off equip_value, only buy_type + utility_thrown."
+    },
+    {
+      "case_id": "no_util_negative_thrown_one",
+      "facts": {"round_number": 9, "buy_type": "full", "utility_thrown": 1, "equip_value": 4500},
+      "expect_flag": null,
+      "_why": "Full buy but at least one grenade actually thrown -- must NOT fire. Regression guard: utility_thrown counts only *Projectile-suffix entities (actual throws), not held-but-unthrown grenades -- see AGENTS.md for why that distinction was necessary."
+    },
+    {
+      "case_id": "no_util_negative_not_full",
+      "facts": {"round_number": 3, "buy_type": "underbuy", "utility_thrown": 0, "equip_value": 1800},
+      "expect_flag": null,
+      "_why": "Zero utility thrown, but not a full buy -- an eco/underbuy round with no nades is not a mistake, it's expected. Rule is scoped to full buys only."
+    }
+  ],
+
   "llm_coach_hallucination_guard": [
     {
       "case_id": "no_util_no_smoke_claim",

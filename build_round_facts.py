@@ -7,6 +7,7 @@ from buy_type_classifier import classify_buy_type, no_purchase_activity
 from enemy_threat import count_enemies_rifle_tier
 from trade_detection import was_traded, TRADE_WINDOW_SECONDS
 from entry_death import is_entry_death
+from utility_extraction import count_utility_thrown
 
 
 def _snap_at(df, tick, field):
@@ -58,6 +59,7 @@ def build_round_facts(demo_path: str, target_steamid: int) -> list:
     ).to_pandas()
     rounds = demo.rounds.to_pandas()
     kills = demo.kills.to_pandas()
+    grenades = demo.grenades.to_pandas()
     tickrate = demo.tickrate
 
     facts_list = []
@@ -193,7 +195,7 @@ def build_round_facts(demo_path: str, target_steamid: int) -> list:
             traded_a_teammate=traded_a_teammate,
             first_contact_location=death_location,  # NOTE: no separate "first contact" event tracked this session --
                                                       # this is an alias for death_location, not the first bullet exchanged.
-            utility_thrown=0,       # NOT IMPLEMENTED: requires demo.grenades, never explored this session
+            utility_thrown=count_utility_thrown(grenades, target_steamid, rnum),
             kills=kills_count,
             assists=assists_count,
             adr_this_round=0.0,    # NOT IMPLEMENTED: requires demo.damages, never explored this session
