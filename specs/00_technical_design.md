@@ -198,6 +198,37 @@ Your documented pattern is starting strong then scattering. These are OUT for th
 - No support for pro-demo team-level strategy. ONE player, YOUR demos, matchmaking/FACEIT.
 - No AP2/UCP/payments, no A2UI. (Notes §6.3, §6.4)
 
+## 9a. Deferred to Layer 3: judgment calls that are NOT Layer 2 rules
+Researched as candidate mistake-detector rules, then deliberately rejected as Layer 2
+rules and pushed to Layer 3 instead. Reason: every one of them, at its core, is a
+single invented threshold with no CS2-grounded skeleton underneath (unlike e.g. the
+trade window, which is one soft constant inside an otherwise fully event-grounded
+rule). This is the same category of mistake as the previously-rejected 60% force-buy
+heuristic and the $2400/$3000 guesses — picking a number because it feels right, not
+because it maps to a real CS2 constant. Layer 3 is the correct home for this: an LLM
+reasoning over real extracted facts (not raw demo data, per the Layer 3 contract in
+§7) can make a contextual judgment call without us fabricating the cutoff.
+
+- **Isolated aggression / overpeek**: was the target too far from teammates to be
+  supported when they engaged? Needs a distance-from-teammates number with no CS2
+  source. Also implicated: "died in an open area with no cover" (spec 01's original
+  Layer 1 scenario) assumed nav-mesh cover analysis, which this awpy version does not
+  expose (`Demo.nav` unavailable, checked directly).
+- **Missed trade opportunity**: teammate died, target was alive — were they close
+  enough to plausibly help? Same problem: "close enough" is an invented distance.
+  (Different from `was_traded`/`traded_a_teammate`, which are already real, event-based,
+  and implemented — this is about the cases where no trade happened at all.)
+- **Over-rotation**: rotating off a single smoke/utility read. Reading intent this way
+  isn't cleanly measurable from ticks at all, grounded or not.
+
+**What Layer 1 would need to add if these become real inputs to the Layer 3 prompt**:
+per-tick player position (X/Y/Z — confirmed available via
+`demo.parse_ticks(["X","Y","Z","pitch","yaw"])`) so distances between target/teammates/
+enemies at key moments (death tick, first contact) can be computed as facts. That
+extraction is legitimate Layer 1 work (facts, not judgment) — what's rejected is
+Layer 2 rules built on an invented cutoff over those distances, not the distances
+themselves. Not started; no demo.grenades-style deep-dive done on positions yet.
+
 ## 9. The demo that decides go/no-go
 Before writing Layer 1, prove Layer 0 on a REAL POV demo you recorded yourself. If awpy
 throws on your own matchmaking POV demo, either (a) find the demoparser2 flag that helps,
