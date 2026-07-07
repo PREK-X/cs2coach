@@ -88,11 +88,11 @@ RoundFacts = {
     "death_location": str | None,       # kills df victim_place
     "was_traded": bool,                 # did a teammate kill the player who killed the target within N ticks?
     "traded_a_teammate": bool,
-    "first_contact_location": str | None,
-    "utility_thrown": int,
+    "first_contact_location": str | None, # PROJECT-DEFINED term, no external standard exists (checked) -- place of target's first damage exchange with an enemy this round (as attacker or victim), not necessarily death_location
+    "utility_thrown": int,               # count of *Projectile-suffix demo.grenades entities (actual throws, excludes held-but-unthrown)
     "kills": int,
     "assists": int,
-    "adr_this_round": float,
+    "adr_this_round": float,             # sum of dmg_health_real (capped, applied damage) dealt to enemies this round -- matches standard external ADR definition
 }
 ```
 

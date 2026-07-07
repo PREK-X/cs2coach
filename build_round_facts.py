@@ -8,6 +8,7 @@ from enemy_threat import count_enemies_rifle_tier
 from trade_detection import was_traded, TRADE_WINDOW_SECONDS
 from entry_death import is_entry_death
 from utility_extraction import count_utility_thrown
+from damage_extraction import compute_adr_this_round, find_first_contact_location
 
 
 def _snap_at(df, tick, field):
@@ -60,6 +61,7 @@ def build_round_facts(demo_path: str, target_steamid: int) -> list:
     rounds = demo.rounds.to_pandas()
     kills = demo.kills.to_pandas()
     grenades = demo.grenades.to_pandas()
+    damages = demo.damages.to_pandas()
     tickrate = demo.tickrate
 
     facts_list = []
@@ -193,12 +195,11 @@ def build_round_facts(demo_path: str, target_steamid: int) -> list:
             death_location=death_location,
             was_traded=traded,
             traded_a_teammate=traded_a_teammate,
-            first_contact_location=death_location,  # NOTE: no separate "first contact" event tracked this session --
-                                                      # this is an alias for death_location, not the first bullet exchanged.
+            first_contact_location=find_first_contact_location(damages, target_steamid, rnum),
             utility_thrown=count_utility_thrown(grenades, target_steamid, rnum),
             kills=kills_count,
             assists=assists_count,
-            adr_this_round=0.0,    # NOT IMPLEMENTED: requires demo.damages, never explored this session
+            adr_this_round=compute_adr_this_round(damages, target_steamid, rnum),
         ))
 
     return facts_list
